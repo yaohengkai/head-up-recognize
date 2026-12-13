@@ -71,7 +71,18 @@ export function drawOverlay(
   ctx.lineCap = "round";
 
   for (const face of snapshot.faces) {
-    drawFace(ctx, face, mapX, mapY, scale, config, cssWidth);
+    if (
+      !Number.isFinite(face.x) ||
+      !Number.isFinite(face.y) ||
+      !Number.isFinite(face.width) ||
+      !Number.isFinite(face.height)
+    ) {
+      continue;
+    }
+    const showLabel =
+      config.showLabels &&
+      (snapshot.faceCount <= 24 || face.height >= 0.07);
+    drawFace(ctx, face, mapX, mapY, scale, config, cssWidth, showLabel);
   }
 }
 
@@ -82,14 +93,16 @@ function drawFace(
   mapY: (ny: number) => number,
   scale: number,
   config: OverlayConfig,
-  cssWidth: number
+  cssWidth: number,
+  showLabel: boolean
 ): void {
   const x1 = mapX(face.x);
   const x2 = mapX(face.x + face.width);
   const left = Math.min(x1, x2);
   const width = Math.abs(x2 - x1);
   const top = mapY(face.y);
-  const height = mapY(face.y + face.height);
+  const bottom = mapY(face.y + face.height);
+  const height = Math.abs(bottom - top);
   const color = colorFor(face.up, 1);
 
   // A soft outer glow keeps small faces legible against busy classrooms.
@@ -116,7 +129,7 @@ function drawFace(
     }
   }
 
-  if (config.showLabels) {
+  if (showLabel) {
     const label = face.up
       ? `抬头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`
       : `低头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`;

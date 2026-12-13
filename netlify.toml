@@ -36,9 +36,15 @@
     X-Content-Type-Options = "nosniff"
 
 [[headers]]
-  for = "/models/wasm/*.wasm"
+  for = "/models/ort/*.wasm"
   [headers.values]
     Content-Type = "application/wasm"
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/models/ort/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
     Cache-Control = "public, max-age=604800"
 
 # HTTPS, camera and local-only processing headers.

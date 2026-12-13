@@ -82,7 +82,7 @@ function MockStage() {
           <span className="pulse-dot" />
           本机实时识别
         </span>
-        <span>12 人 / 8 FPS / 14ms</span>
+        <span>12 人 / 3 FPS / 160ms</span>
         <svg viewBox="0 0 120 26" className="mock-spark">
           <path
             d="M1 21c8 0 8-8 16-8s8 5 16 5 8-12 16-12 8 9 16 9 8-6 16-6 8 4 16 4 9-5 17-5"
@@ -182,7 +182,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
                 <CheckIcon width={14} height={14} /> 完全本地处理
               </span>
               <span>
-                <CheckIcon width={14} height={14} /> 首次约 16MB
+                <CheckIcon width={14} height={14} /> 首次约 15MB
               </span>
             </div>
           </div>
@@ -213,7 +213,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
           <span className="step-index">01</span>
           <SmartphoneIcon width={22} height={22} />
           <h3>架好手机</h3>
-          <p>横放或竖放在教室后排，让镜头覆盖 8–20 位同学。使用后置摄像头。</p>
+          <p>横放或竖放在教室后排，让镜头覆盖整间教室 20–120 位同学。使用后置摄像头。</p>
         </article>
         <article className="step-card">
           <span className="step-index">02</span>
@@ -227,7 +227,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
           <span className="step-index">03</span>
           <SparkIcon width={22} height={22} />
           <h3>开始观察</h3>
-          <p>抬头率、人数和课堂走势实时更新。结束后可导出 CSV 与课堂录像。</p>
+          <p>大教室单帧可分析 80–100 张脸，抬头率、人数和走势实时更新；结束后可导出 CSV 与课堂录像。</p>
         </article>
       </section>
 
@@ -256,7 +256,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
       </section>
 
       <footer className="welcome-footer">
-        <span>识别引擎：MediaPipe Full-range Face Detector · Apache-2.0</span>
+        <span>识别引擎：YuNet 全姿态人脸检测 · ONNX Runtime · Apache-2.0</span>
         <span>所有推理在设备端完成</span>
       </footer>
     </div>

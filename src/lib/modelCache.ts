@@ -1,29 +1,9 @@
 const DB_NAME = "headup-cache";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "models";
-
-interface ModelSpec {
-  key: string;
-  file: string;
-  expectedBytes: number;
-  label: string;
-}
-
-const DETECTOR_MODEL: ModelSpec = {
-  key: "face_detection_full_range_sparse_v2",
-  file: "face_detection_full_range_sparse.tflite",
-  expectedBytes: 676_746,
-  label: "全姿态人脸检测"
-};
-
-const LANDMARKER_MODEL: ModelSpec = {
-  key: "face_landmarker_v2_pose",
-  file: "face_landmarker_v2.task",
-  expectedBytes: 1_402_487,
-  label: "三维姿态矩阵"
-};
-
-const MODEL_SPECS = [DETECTOR_MODEL, LANDMARKER_MODEL];
+const MODEL_KEY = "yunet_2023mar_dynamic_v2";
+const MODEL_FILE = "yunet-2023mar.onnx";
+const MODEL_BYTES = 229_486;
 
 export interface ModelProgress {
   loaded: number;
@@ -33,9 +13,8 @@ export interface ModelProgress {
   label: string;
 }
 
-export interface VisionModels {
-  detector: ArrayBuffer;
-  landmarker: ArrayBuffer;
+export interface VisionModel {
+  model: ArrayBuffer;
   bytes: number;
   fromCache: boolean;
 }
@@ -49,22 +28,24 @@ function openDb(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE);
-      }
+      const store = db.objectStoreNames.contains(STORE)
+        ? request.transaction!.objectStore(STORE)
+        : db.createObjectStore(STORE);
+      // Model formats changed between app versions; drop old cached weights.
+      store.clear();
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("缓存数据库打开失败"));
   });
 }
 
-async function readCachedModel(key: string): Promise<ArrayBuffer | null> {
+async function readCachedModel(): Promise<ArrayBuffer | null> {
   let db: IDBDatabase | null = null;
   try {
     db = await openDb();
     const value = await new Promise<unknown>((resolve, reject) => {
       const tx = db!.transaction(STORE, "readonly");
-      const request = tx.objectStore(STORE).get(key);
+      const request = tx.objectStore(STORE).get(MODEL_KEY);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -84,13 +65,13 @@ async function readCachedModel(key: string): Promise<ArrayBuffer | null> {
   }
 }
 
-async function writeCachedModel(key: string, buffer: ArrayBuffer): Promise<void> {
+async function writeCachedModel(buffer: ArrayBuffer): Promise<void> {
   let db: IDBDatabase | null = null;
   try {
     db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db!.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(new Blob([buffer]), key);
+      tx.objectStore(STORE).put(new Blob([buffer]), MODEL_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -105,17 +86,23 @@ async function writeCachedModel(key: string, buffer: ArrayBuffer): Promise<void>
 }
 
 async function fetchModel(
-  spec: ModelSpec,
-  onChunk: (bytes: number) => void
+  onProgress: (progress: ModelProgress) => void
 ): Promise<ArrayBuffer> {
-  const url = `${import.meta.env.BASE_URL}models/${spec.file}`;
+  const url = `${import.meta.env.BASE_URL}models/${MODEL_FILE}`;
   const response = await fetch(url, { cache: "force-cache" });
   if (!response.ok) {
     throw new Error(`模型下载失败（HTTP ${response.status}）`);
   }
+  const total = Number(response.headers.get("content-length")) || MODEL_BYTES;
   if (!response.body) {
     const buffer = await response.arrayBuffer();
-    onChunk(buffer.byteLength);
+    onProgress({
+      loaded: buffer.byteLength,
+      total: buffer.byteLength,
+      ratio: 1,
+      fromCache: false,
+      label: "YuNet 人脸模型"
+    });
     return buffer;
   }
 
@@ -128,7 +115,13 @@ async function fetchModel(
     if (value) {
       chunks.push(value);
       loaded += value.byteLength;
-      onChunk(value.byteLength);
+      onProgress({
+        loaded,
+        total,
+        ratio: total > 0 ? Math.min(1, loaded / total) : 0,
+        fromCache: false,
+        label: "YuNet 人脸模型"
+      });
     }
   }
   const merged = new Uint8Array(loaded);
@@ -140,93 +133,48 @@ async function fetchModel(
   return merged.buffer;
 }
 
-async function prepareOne(
-  spec: ModelSpec,
-  onProgress: (progress: ModelProgress) => void,
-  completedBefore: number,
-  totalEstimate: number
-): Promise<{ buffer: ArrayBuffer; fromCache: boolean; bytes: number }> {
-  const cached = await readCachedModel(spec.key);
-  if (cached && cached.byteLength > spec.expectedBytes * 0.5) {
-    onProgress({
-      loaded: completedBefore + cached.byteLength,
-      total: totalEstimate,
-      ratio: Math.min(1, (completedBefore + cached.byteLength) / totalEstimate),
-      fromCache: true,
-      label: spec.label
-    });
-    return { buffer: cached, fromCache: true, bytes: cached.byteLength };
-  }
-
-  let streamed = 0;
-  const buffer = await fetchModel(spec, (bytes) => {
-    streamed += bytes;
-    onProgress({
-      loaded: completedBefore + streamed,
-      total: totalEstimate,
-      ratio: Math.min(1, (completedBefore + streamed) / totalEstimate),
-      fromCache: false,
-      label: spec.label
-    });
-  });
-  if (buffer.byteLength < spec.expectedBytes * 0.5) {
-    throw new Error("模型文件不完整，请检查网络后重试");
-  }
-  await writeCachedModel(spec.key, buffer);
-  return { buffer, fromCache: false, bytes: buffer.byteLength };
-}
-
 export async function prepareVisionModels(
   onProgress?: (progress: ModelProgress) => void
-): Promise<VisionModels> {
-  const totalEstimate = MODEL_SPECS.reduce(
-    (sum, spec) => sum + spec.expectedBytes,
-    0
-  );
-  let completed = 0;
-  let allCached = true;
-  const buffers: ArrayBuffer[] = [];
-
-  for (const spec of MODEL_SPECS) {
-    const result = await prepareOne(
-      spec,
-      (progress) => onProgress?.(progress),
-      completed,
-      totalEstimate
-    );
-    buffers.push(result.buffer);
-    completed += result.bytes;
-    allCached = allCached && result.fromCache;
+): Promise<VisionModel> {
+  const cached = await readCachedModel();
+  if (cached && cached.byteLength > MODEL_BYTES * 0.5) {
+    onProgress?.({
+      loaded: cached.byteLength,
+      total: cached.byteLength,
+      ratio: 1,
+      fromCache: true,
+      label: "YuNet 人脸模型"
+    });
+    return { model: cached, bytes: cached.byteLength, fromCache: true };
   }
 
+  const buffer = await fetchModel((progress) => onProgress?.(progress));
+  if (buffer.byteLength < MODEL_BYTES * 0.5) {
+    throw new Error("模型文件不完整，请检查网络后重试");
+  }
+  await writeCachedModel(buffer);
   onProgress?.({
-    loaded: completed,
-    total: completed,
+    loaded: buffer.byteLength,
+    total: buffer.byteLength,
     ratio: 1,
-    fromCache: allCached,
-    label: "视觉模型已就绪"
+    fromCache: false,
+    label: "YuNet 人脸模型"
   });
-  return {
-    detector: buffers[0],
-    landmarker: buffers[1],
-    bytes: completed,
-    fromCache: allCached
-  };
+  return { model: buffer, bytes: buffer.byteLength, fromCache: false };
 }
 
 export async function clearModelCache(): Promise<void> {
   const db = await openDb().catch(() => null);
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const tx = db.transaction(STORE, "readwrite");
-    for (const spec of MODEL_SPECS) tx.objectStore(STORE).delete(spec.key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => resolve();
-  });
-  db.close();
+  if (db) {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    db.close();
+  }
 
-  // Remove the service-worker runtime copies as well so "clear" really means
-  // the next launch downloads fresh files.
   if ("caches" in globalThis) {
     const names = await caches.keys();
     await Promise.all(
@@ -244,10 +192,6 @@ export async function clearModelCache(): Promise<void> {
 }
 
 export async function modelCacheInfo(): Promise<{ bytes: number } | null> {
-  let total = 0;
-  for (const spec of MODEL_SPECS) {
-    const cached = await readCachedModel(spec.key);
-    if (cached) total += cached.byteLength;
-  }
-  return total > 0 ? { bytes: total } : null;
+  const cached = await readCachedModel();
+  return cached ? { bytes: cached.byteLength } : null;
 }

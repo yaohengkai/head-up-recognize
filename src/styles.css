@@ -2508,14 +2508,9 @@ input[type="range"]::-moz-range-thumb {
   letter-spacing: 0.06em;
 }
 
-.delegate-tag.is-gpu {
+.delegate-tag.is-wasm {
   background: rgba(215, 255, 95, 0.13);
   color: var(--lime);
-}
-
-.delegate-tag.is-cpu {
-  background: rgba(255, 177, 92, 0.12);
-  color: var(--amber);
 }
 
 .text-danger {

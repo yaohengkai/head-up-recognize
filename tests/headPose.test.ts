@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   headPoseFromKeypoints,
-  headPoseFromMatrix,
   isHeadUp,
   median,
   smoothTowards
@@ -11,9 +10,8 @@ const frontal = [
   { x: 0.44, y: 0.18 },
   { x: 0.55, y: 0.18 },
   { x: 0.5, y: 0.23 },
-  { x: 0.5, y: 0.27 },
-  { x: 0.37, y: 0.2 },
-  { x: 0.61, y: 0.2 }
+  { x: 0.47, y: 0.27 },
+  { x: 0.53, y: 0.27 }
 ];
 
 function shiftNose(keypoints: typeof frontal, dy: number) {
@@ -55,6 +53,28 @@ describe("headPoseFromKeypoints", () => {
     );
   });
 
+  it("is invariant to a uniform pixel scale", () => {
+    const pixels = frontal.map((point) => ({
+      x: point.x * 1920,
+      y: point.y * 1920
+    }));
+    const pose = headPoseFromKeypoints(pixels)!;
+    const normalized = headPoseFromKeypoints(frontal)!;
+    expect(pose.pitch).toBeCloseTo(normalized.pitch, 3);
+    expect(pose.yaw).toBeCloseTo(normalized.yaw, 3);
+  });
+
+  it("reports roll from the eye line", () => {
+    const pose = headPoseFromKeypoints([
+      { x: 0.4, y: 0.2 },
+      { x: 0.5, y: 0.25 },
+      { x: 0.45, y: 0.3 },
+      { x: 0.42, y: 0.34 },
+      { x: 0.48, y: 0.34 }
+    ])!;
+    expect(Math.abs(pose.roll)).toBeGreaterThan(10);
+  });
+
   it("rejects degenerate eye points", () => {
     expect(
       headPoseFromKeypoints([
@@ -64,24 +84,6 @@ describe("headPoseFromKeypoints", () => {
         { x: 0.5, y: 0.7 }
       ])
     ).toBeNull();
-  });
-});
-
-describe("headPoseFromMatrix", () => {
-  it("reads a neutral identity matrix as level", () => {
-    const pose = headPoseFromMatrix([
-      1, 0, 0, 0,
-      0, 1, 0, 0,
-      0, 0, 1, 0,
-      0, 0, -1, 1
-    ]);
-    expect(pose).not.toBeNull();
-    expect(pose!.pitch).toBeCloseTo(0, 4);
-    expect(pose!.yaw).toBeCloseTo(0, 4);
-  });
-
-  it("rejects malformed matrices", () => {
-    expect(headPoseFromMatrix([1, 0, 0])).toBeNull();
   });
 });
 

@@ -13,14 +13,15 @@
     "head-up",
     "classroom",
     "pwa",
-    "mediapipe"
+    "yunet",
+    "onnxruntime"
   ],
   "author": "Head-Up contributors",
   "license": "MIT",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@mediapipe/tasks-vision": "^1.4.0",
+    "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -36,5 +37,9 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yaohengkai/head-up-recognize.git"
   }
 }

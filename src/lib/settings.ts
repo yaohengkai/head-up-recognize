@@ -16,10 +16,10 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   threshold: -12,
   pitchOffset: 0,
-  maxFaces: 20,
-  targetFps: 8,
-  analysisWidth: 960,
-  minFaceHeight: 0.03,
+  maxFaces: 120,
+  targetFps: 3,
+  analysisWidth: 1920,
+  minFaceHeight: 0.012,
   showMesh: false,
   showLabels: true,
   mirrorFront: true,
@@ -38,15 +38,15 @@ export function loadSettings(): Settings {
     ...raw,
     threshold: clamp(raw.threshold, -40, 20, DEFAULT_SETTINGS.threshold),
     pitchOffset: clamp(raw.pitchOffset, -30, 30, DEFAULT_SETTINGS.pitchOffset),
-    maxFaces: Math.round(clamp(raw.maxFaces, 1, 20, DEFAULT_SETTINGS.maxFaces)),
-    targetFps: Math.round(clamp(raw.targetFps, 2, 15, DEFAULT_SETTINGS.targetFps)),
+    maxFaces: Math.round(clamp(raw.maxFaces, 4, 150, DEFAULT_SETTINGS.maxFaces)),
+    targetFps: Math.round(clamp(raw.targetFps, 1, 10, DEFAULT_SETTINGS.targetFps)),
     analysisWidth: Math.round(
-      clamp(raw.analysisWidth, 320, 960, DEFAULT_SETTINGS.analysisWidth)
+      clamp(raw.analysisWidth, 640, 1920, DEFAULT_SETTINGS.analysisWidth)
     ),
     minFaceHeight: clamp(
       raw.minFaceHeight,
-      0.01,
-      0.2,
+      0.005,
+      0.08,
       DEFAULT_SETTINGS.minFaceHeight
     ),
     showMesh: Boolean(raw.showMesh),

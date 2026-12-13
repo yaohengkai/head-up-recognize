@@ -43,7 +43,7 @@ interface WorkspaceProps {
   samples: SessionSample[];
   cumulativeRate: number | null;
   coverage: number;
-  delegate: "GPU" | "CPU" | null;
+  delegate: "WASM" | null;
   recording: boolean;
   recordingElapsed: number;
   recordingResult: RecordingResult | null;
@@ -283,9 +283,9 @@ export function Workspace({
             {atFaceLimit && sessionActive && (
               <div className="stage-hint stage-hint-quiet">
                 已达到 {settings.maxFaces} 人分析上限。
-                {settings.maxFaces < 20
+                {settings.maxFaces < 150
                   ? "可在设置中提高上限。"
-                  : "当前版本最多分析 20 人，画面中超出的人脸不计入。"}
+                  : "当前版本最多分析 150 人，画面中超出的人脸不计入。"}
               </div>
             )}
 
@@ -450,8 +450,8 @@ export function Workspace({
                 <div>
                   <strong>拍摄建议</strong>
                   <p>
-                    手机尽量固定、镜头与视线齐平，让 8–20
-                    位同学的面部清晰可见。后置摄像头画质更好，逆光会让检测变差。
+                    手机尽量固定、镜头与视线齐平，让整间教室 20–120
+                    位同学的面部清晰可见。大教室请使用「原生 1920」分析分辨率；逆光会让检测变差。
                   </p>
                 </div>
               </div>
@@ -461,7 +461,10 @@ export function Workspace({
                   <AlertIcon width={17} height={17} />
                   <div>
                     <strong>推理帧率偏低</strong>
-                    <p>可在设置里降低分析分辨率或帧率，减少手机发热。</p>
+                    <p>
+                      大教室请保持「原生 1920」，降分辨率会让远处小脸的姿态估算失真；
+                      如果人脸较近，可在设置里降低分辨率或帧率来减少发热。
+                    </p>
                   </div>
                 </div>
               )}

@@ -5,7 +5,7 @@ import { LoadingScreen, type LoadingStep, type LoadStepState } from "./component
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SummaryModal } from "./components/SummaryModal";
 import {
-  createVisionEngines,
+  createVisionEngine,
   DEFAULT_ENGINE_CONFIG,
   HeadPoseEngine,
   type DetectedFace,
@@ -54,7 +54,7 @@ function buildEngineConfig(settings: Settings, facing: CameraFacing): EngineConf
 function initialSteps(): LoadingStep[] {
   return [
     { id: "camera", label: "打开摄像头", state: "idle" },
-    { id: "model", label: "载入视觉模型", state: "idle" },
+    { id: "model", label: "载入 YuNet 模型", state: "idle" },
     { id: "engine", label: "启动本机推理", state: "idle" }
   ];
 }
@@ -70,7 +70,7 @@ export default function App() {
   const [steps, setSteps] = useState<LoadingStep[]>(initialSteps);
   const [modelProgress, setModelProgress] = useState<ModelProgress | null>(null);
   const [modelBytes, setModelBytes] = useState<number | null>(null);
-  const [delegate, setDelegate] = useState<"GPU" | "CPU" | null>(null);
+  const [delegate, setDelegate] = useState<"WASM" | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [live, setLive] = useState<FrameSnapshot | null>(null);
@@ -189,7 +189,7 @@ export default function App() {
     engineRef.current = null;
     trackerRef.current = null;
 
-    let created: Awaited<ReturnType<typeof createVisionEngines>> | null = null;
+    let created: Awaited<ReturnType<typeof createVisionEngine>> | null = null;
     const facing = settingsRef.current.cameraFacing;
 
     try {
@@ -217,18 +217,16 @@ export default function App() {
           "done",
           `${models.fromCache ? "已从本机缓存载入" : "已下载并缓存"} ${bytesToReadable(models.bytes)}`
         );
-        patchStep("engine", "loading", "加载 WebGL 推理运行时（首次约 14MB）");
-        const result = await createVisionEngines({
-          detectorModel: models.detector,
-          landmarkerModel: models.landmarker
+        patchStep("engine", "loading", "加载 ONNX Runtime WASM（首次约 14MB）");
+        const result = await createVisionEngine({
+          modelBuffer: models.model
         });
         if (!isCurrent()) {
-          result.detector.close();
-          result.landmarker?.close();
+          await result.session.release();
           return null;
         }
         setDelegate(result.delegate);
-        patchStep("engine", "done", `${result.delegate} 加速已就绪`);
+        patchStep("engine", "done", `${result.delegate} 推理已就绪`);
         return result;
       })();
 
@@ -242,8 +240,7 @@ export default function App() {
       } catch (cameraFailure) {
         void modelTask
           .then((result) => {
-            result?.detector.close();
-            result?.landmarker?.close();
+            if (result) void result.session.release();
           })
           .catch(() => undefined);
         throw cameraFailure;
@@ -252,8 +249,7 @@ export default function App() {
         stream.getTracks().forEach((track) => track.stop());
         void modelTask
           .then((result) => {
-            result?.detector.close();
-            result?.landmarker?.close();
+            if (result) void result.session.release();
           })
           .catch(() => undefined);
         return;
@@ -269,8 +265,7 @@ export default function App() {
 
       created = await modelTask;
       if (!created || !isCurrent()) {
-        created?.detector.close();
-        created?.landmarker?.close();
+        if (created) void created.session.release();
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -286,8 +281,7 @@ export default function App() {
       const engine = new HeadPoseEngine(
         video,
         overlay,
-        created.detector,
-        created.landmarker,
+        created.session,
         buildEngineConfig(settingsRef.current, facing),
         {
           onFrame: handleFrame,
@@ -300,12 +294,10 @@ export default function App() {
       setInitializing(false);
     } catch (error) {
       if (!isCurrent()) {
-        created?.detector.close();
-        created?.landmarker?.close();
+        if (created) void created.session.release();
         return;
       }
-      created?.detector.close();
-      created?.landmarker?.close();
+      if (created) void created.session.release();
       const cameraError =
         error instanceof DOMException ? describeCameraError(error) : null;
       if (cameraError) {
@@ -320,7 +312,7 @@ export default function App() {
         setInitError({
           title: "视觉模型加载失败",
           detail:
-            "首次运行需要下载约 16MB 模型与推理运行时。请确认网络连接后重试；如果反复失败，请检查浏览器是否禁用了 WebAssembly。"
+            "首次运行需要下载约 15MB 的 YuNet 模型与 ONNX Runtime。请确认网络连接后重试；如果反复失败，请检查浏览器是否禁用了 WebAssembly。"
         });
       } else {
         setInitError({
@@ -448,7 +440,7 @@ export default function App() {
       { id: "camera", label: "打开摄像头", state: "loading", detail: "等待相机权限" },
       {
         id: "model",
-        label: "载入视觉模型",
+        label: "载入 YuNet 模型",
         state: "done",
         detail: modelBytes ? `本机缓存 ${bytesToReadable(modelBytes)}` : "已载入"
       },
@@ -456,7 +448,7 @@ export default function App() {
         id: "engine",
         label: "启动本机推理",
         state: "done",
-        detail: delegate ? `${delegate} 加速已就绪` : "已就绪"
+        detail: delegate ? `${delegate} 推理已就绪` : "已就绪"
       }
     ]);
     try {

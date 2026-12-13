@@ -15,7 +15,7 @@ interface SettingsPanelProps {
   onChange: (patch: Partial<Settings>) => void;
   onClose: () => void;
   modelBytes: number | null;
-  delegate: "GPU" | "CPU" | null;
+  delegate: "WASM" | null;
   canCalibrate: boolean;
   onCalibrate: () => void;
   onClearModel: () => void;
@@ -172,24 +172,25 @@ export function SettingsPanel({
             <SliderRow
               label="最多分析人脸"
               value={settings.maxFaces}
-              min={4}
-              max={20}
+              min={20}
+              max={150}
+              step={10}
               display={`${settings.maxFaces} 人`}
               onChange={(maxFaces) => onChange({ maxFaces })}
             />
             <SliderRow
               label="最小人脸高度"
               value={settings.minFaceHeight * 100}
-              min={1}
-              max={12}
-              step={0.5}
+              min={0.5}
+              max={8}
+              step={0.1}
               display={`${(settings.minFaceHeight * 100).toFixed(1)}%`}
               onChange={(value) => onChange({ minFaceHeight: value / 100 })}
             />
             <div className="segmented-row">
               <span>分析帧率</span>
               <div className="segmented">
-                {[4, 6, 8, 12].map((fps) => (
+                {[2, 3, 5, 8].map((fps) => (
                   <button
                     key={fps}
                     type="button"
@@ -205,9 +206,9 @@ export function SettingsPanel({
               <span>分析分辨率</span>
               <div className="segmented">
                 {[
-                  { value: 640, label: "流畅" },
-                  { value: 960, label: "均衡" },
-                  { value: 1280, label: "清晰" }
+                  { value: 1280, label: "流畅" },
+                  { value: 1600, label: "均衡" },
+                  { value: 1920, label: "原生" }
                 ].map((option) => (
                   <button
                     key={option.value}
@@ -221,8 +222,8 @@ export function SettingsPanel({
               </div>
             </div>
             <p className="settings-help">
-              帧率和分辨率越高越流畅准确，但手机发热与耗电也会增加。课堂场景建议 8
-              FPS / 均衡；画面较远或人脸较小时用「清晰」。
+              大教室建议保留「原生 1920」分辨率：降分辨率会显著降低远处小脸的关键点精度，
+              让抬头率偏高。帧率保持 2–3 FPS 即可，课堂抬头率变化并不快。
             </p>
           </section>
 
@@ -240,7 +241,7 @@ export function SettingsPanel({
               checked={settings.showMesh}
               onChange={(showMesh) => onChange({ showMesh })}
               label="显示面部关键点"
-              description="显示 6 个检测关键点，便于检查侧脸与低头检测"
+              description="显示 5 个检测关键点，便于检查侧脸与低头检测"
             />
             <Toggle
               checked={settings.mirrorFront}
@@ -266,7 +267,7 @@ export function SettingsPanel({
                 </strong>
                 <span>
                   {modelBytes !== null
-                    ? `双模型 · ${bytesToReadable(modelBytes)} · 下次直接载入`
+                    ? `YuNet · ${bytesToReadable(modelBytes)} + ONNX Runtime · 下次直接载入`
                     : "首次打开时需要下载"}
                 </span>
               </div>
@@ -279,8 +280,8 @@ export function SettingsPanel({
               清空课堂历史记录
             </button>
             <p className="settings-help settings-help-quiet">
-              网页无法直接调用 iOS 系统视觉框架，因此使用 WebGL
-              加速的开源模型。模型与推理运行时缓存在本机，断网也能识别，画面不会上传。
+              网页无法直接调用 iOS 系统视觉框架，因此使用 ONNX Runtime Web（WASM）运行
+              YuNet 全姿态人脸模型。模型与推理运行时缓存在本机，断网也能识别，画面不会上传。
             </p>
           </section>
         </div>

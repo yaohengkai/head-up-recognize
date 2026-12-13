@@ -1,10 +1,39 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import fs from "node:fs";
+import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+
+/**
+ * ONNX Runtime dynamically imports its wasm loader .mjs. Vite's dev server
+ * would otherwise intercept a runtime import from /public and reject it.
+ * Production (and Vite preview) serves the file as a plain static asset.
+ */
+function serveOrtLoader(): Plugin {
+  return {
+    name: "serve-ort-wasm-loader",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = request.url?.split("?")[0];
+        if (pathname !== "/models/ort/ort-wasm-simd-threaded.mjs") {
+          next();
+          return;
+        }
+        response.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        fs.createReadStream(
+          path.resolve(
+            "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs"
+          )
+        ).pipe(response);
+      });
+    }
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    serveOrtLoader(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
@@ -59,7 +88,7 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.includes("/models/"),
             handler: "CacheFirst",
             options: {
-              cacheName: "headup-model-runtime-v2",
+              cacheName: "headup-model-runtime-v3",
               expiration: {
                 maxEntries: 8,
                 maxAgeSeconds: 60 * 60 * 24 * 365
