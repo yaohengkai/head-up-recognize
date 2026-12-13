@@ -51,10 +51,19 @@ function buildEngineConfig(settings: Settings, facing: CameraFacing): EngineConf
   };
 }
 
+function releaseCreated(
+  created: Awaited<ReturnType<typeof createVisionEngine>> | null
+): void {
+  if (!created) return;
+  void created.detector.release();
+  void created.pose?.release();
+  void created.heads?.release();
+}
+
 function initialSteps(): LoadingStep[] {
   return [
     { id: "camera", label: "打开摄像头", state: "idle" },
-    { id: "model", label: "载入 YuNet 模型", state: "idle" },
+    { id: "model", label: "载入检测 + 姿态 + 人头模型", state: "idle" },
     { id: "engine", label: "启动本机推理", state: "idle" }
   ];
 }
@@ -219,10 +228,12 @@ export default function App() {
         );
         patchStep("engine", "loading", "加载 ONNX Runtime WASM（首次约 14MB）");
         const result = await createVisionEngine({
-          modelBuffer: models.model
+          detectorModel: models.detector,
+          poseModel: models.pose,
+          headModel: models.head
         });
         if (!isCurrent()) {
-          await result.session.release();
+          releaseCreated(result);
           return null;
         }
         setDelegate(result.delegate);
@@ -239,18 +250,14 @@ export default function App() {
         stream = await camera.start({ facing });
       } catch (cameraFailure) {
         void modelTask
-          .then((result) => {
-            if (result) void result.session.release();
-          })
+          .then((result) => releaseCreated(result))
           .catch(() => undefined);
         throw cameraFailure;
       }
       if (!isCurrent()) {
         stream.getTracks().forEach((track) => track.stop());
         void modelTask
-          .then((result) => {
-            if (result) void result.session.release();
-          })
+          .then((result) => releaseCreated(result))
           .catch(() => undefined);
         return;
       }
@@ -265,7 +272,7 @@ export default function App() {
 
       created = await modelTask;
       if (!created || !isCurrent()) {
-        if (created) void created.session.release();
+        releaseCreated(created);
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -281,7 +288,9 @@ export default function App() {
       const engine = new HeadPoseEngine(
         video,
         overlay,
-        created.session,
+        created.detector,
+        created.pose,
+        created.heads,
         buildEngineConfig(settingsRef.current, facing),
         {
           onFrame: handleFrame,
@@ -294,10 +303,10 @@ export default function App() {
       setInitializing(false);
     } catch (error) {
       if (!isCurrent()) {
-        if (created) void created.session.release();
+        releaseCreated(created);
         return;
       }
-      if (created) void created.session.release();
+      releaseCreated(created);
       const cameraError =
         error instanceof DOMException ? describeCameraError(error) : null;
       if (cameraError) {
@@ -312,7 +321,7 @@ export default function App() {
         setInitError({
           title: "视觉模型加载失败",
           detail:
-            "首次运行需要下载约 15MB 的 YuNet 模型与 ONNX Runtime。请确认网络连接后重试；如果反复失败，请检查浏览器是否禁用了 WebAssembly。"
+            "首次运行需要下载约 28MB 的检测/姿态/人头模型与 ONNX Runtime。请确认网络连接后重试；如果反复失败，请检查浏览器是否禁用了 WebAssembly。"
         });
       } else {
         setInitError({
@@ -440,7 +449,7 @@ export default function App() {
       { id: "camera", label: "打开摄像头", state: "loading", detail: "等待相机权限" },
       {
         id: "model",
-        label: "载入 YuNet 模型",
+        label: "载入检测 + 姿态 + 人头模型",
         state: "done",
         detail: modelBytes ? `本机缓存 ${bytesToReadable(modelBytes)}` : "已载入"
       },

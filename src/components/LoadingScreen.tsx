@@ -111,7 +111,7 @@ export function LoadingScreen({
         {!error && (
           <div className="loading-meta">
             <span>
-              首次需下载约 15MB（YuNet 模型 + ONNX Runtime），缓存在本机后不再重复下载。
+              首次需下载约 28MB（人脸/姿态/人头模型 + ONNX Runtime），缓存在本机后不再重复下载。
             </span>
             {progress && (
               <span>

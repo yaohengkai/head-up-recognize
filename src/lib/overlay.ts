@@ -130,9 +130,11 @@ function drawFace(
   }
 
   if (showLabel) {
-    const label = face.up
-      ? `抬头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`
-      : `低头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`;
+    const label = !face.faceVisible
+      ? "人头 · 未见正脸"
+      : face.up
+        ? `抬头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`
+        : `低头 ${face.adjustedPitch >= 0 ? "+" : ""}${Math.round(face.adjustedPitch)}°`;
     const fontSize = Math.max(10, Math.min(13, width * 0.14));
     ctx.font = `600 ${fontSize}px "SF Pro Text", ui-sans-serif, system-ui, sans-serif`;
     const paddingX = 7;

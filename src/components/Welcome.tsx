@@ -182,7 +182,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
                 <CheckIcon width={14} height={14} /> 完全本地处理
               </span>
               <span>
-                <CheckIcon width={14} height={14} /> 首次约 15MB
+                <CheckIcon width={14} height={14} /> 首次约 28MB
               </span>
             </div>
           </div>
@@ -256,7 +256,7 @@ export function Welcome({ onStart, secure, standalone, history }: WelcomeProps) 
       </section>
 
       <footer className="welcome-footer">
-        <span>识别引擎：YuNet 全姿态人脸检测 · ONNX Runtime · Apache-2.0</span>
+        <span>识别引擎：YuNet + FSA-Net + 人头检测 · AGPL-3.0 / Apache-2.0</span>
         <span>所有推理在设备端完成</span>
       </footer>
     </div>

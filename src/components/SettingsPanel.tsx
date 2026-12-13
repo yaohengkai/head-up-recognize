@@ -170,7 +170,7 @@ export function SettingsPanel({
               画面与人数
             </h3>
             <SliderRow
-              label="最多分析人脸"
+              label="最多分析人头"
               value={settings.maxFaces}
               min={20}
               max={150}
@@ -222,7 +222,7 @@ export function SettingsPanel({
               </div>
             </div>
             <p className="settings-help">
-              大教室建议保留「原生 1920」分辨率：降分辨率会显著降低远处小脸的关键点精度，
+              大教室建议保留「原生 1920」分辨率：降分辨率会显著降低远处小头的关键点精度，
               让抬头率偏高。帧率保持 2–3 FPS 即可，课堂抬头率变化并不快。
             </p>
           </section>
@@ -267,7 +267,7 @@ export function SettingsPanel({
                 </strong>
                 <span>
                   {modelBytes !== null
-                    ? `YuNet · ${bytesToReadable(modelBytes)} + ONNX Runtime · 下次直接载入`
+                    ? `YuNet + FSA-Net + 人头检测 · ${bytesToReadable(modelBytes)} + ONNX Runtime · 下次直接载入`
                     : "首次打开时需要下载"}
                 </span>
               </div>
@@ -281,7 +281,7 @@ export function SettingsPanel({
             </button>
             <p className="settings-help settings-help-quiet">
               网页无法直接调用 iOS 系统视觉框架，因此使用 ONNX Runtime Web（WASM）运行
-              YuNet 全姿态人脸模型。模型与推理运行时缓存在本机，断网也能识别，画面不会上传。
+              YuNet 人脸检测 + FSA-Net 头部姿态模型。模型与推理运行时缓存在本机，断网也能识别，画面不会上传。
             </p>
           </section>
         </div>

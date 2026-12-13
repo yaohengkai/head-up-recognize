@@ -17,7 +17,7 @@
     "onnxruntime"
   ],
   "author": "Head-Up contributors",
-  "license": "MIT",
+  "license": "AGPL-3.0",
   "private": true,
   "type": "module",
   "dependencies": {

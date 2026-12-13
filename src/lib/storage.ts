@@ -1,5 +1,5 @@
 export const STORAGE_KEYS = {
-  settings: "headup:settings:v2",
+  settings: "headup:settings:v3",
   history: "headup:history:v1"
 } as const;
 

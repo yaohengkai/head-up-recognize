@@ -14,7 +14,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  threshold: -12,
+  threshold: 0,
   pitchOffset: 0,
   maxFaces: 120,
   targetFps: 3,
@@ -36,7 +36,7 @@ export function loadSettings(): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
-    threshold: clamp(raw.threshold, -40, 20, DEFAULT_SETTINGS.threshold),
+    threshold: clamp(raw.threshold, -30, 20, DEFAULT_SETTINGS.threshold),
     pitchOffset: clamp(raw.pitchOffset, -30, 30, DEFAULT_SETTINGS.pitchOffset),
     maxFaces: Math.round(clamp(raw.maxFaces, 4, 150, DEFAULT_SETTINGS.maxFaces)),
     targetFps: Math.round(clamp(raw.targetFps, 1, 10, DEFAULT_SETTINGS.targetFps)),

@@ -282,10 +282,10 @@ export function Workspace({
 
             {atFaceLimit && sessionActive && (
               <div className="stage-hint stage-hint-quiet">
-                已达到 {settings.maxFaces} 人分析上限。
+                已达到 {settings.maxFaces} 人头分析上限。
                 {settings.maxFaces < 150
                   ? "可在设置中提高上限。"
-                  : "当前版本最多分析 150 人，画面中超出的人脸不计入。"}
+                  : "当前版本最多分析 150 个人头，画面中超出的人头不计入。"}
               </div>
             )}
 
@@ -357,7 +357,7 @@ export function Workspace({
                 <div className="live-counts">
                   <div>
                     <span className="count-label">
-                      <UsersIcon width={15} height={15} /> 画面人数
+                      <UsersIcon width={15} height={15} /> 画面人头
                     </span>
                     <strong>{live?.faceCount ?? 0}</strong>
                   </div>
@@ -387,7 +387,7 @@ export function Workspace({
                     <strong>{formatPercent(cumulativeRate)}</strong>
                   </div>
                   <div>
-                    <span>人脸覆盖率</span>
+                    <span>人头覆盖率</span>
                     <strong>{formatPercent(coverage)}</strong>
                   </div>
                 </div>

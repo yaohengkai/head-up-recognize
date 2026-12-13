@@ -1,5 +1,17 @@
 # Third-party notices
 
+## YOLOv8n classroom head detector (AGPL-3.0)
+
+- Model: `head-scut-yolov8n.onnx`
+- Source: https://github.com/hajarAlshehri22/cv-project-Head-Detection-YOLOv8
+- Trained on SCUT-HEAD; the ONNX metadata declares:
+  `AGPL-3.0 License (https://ultralytics.com/license)`
+- Because this model is AGPL-3.0, the combined Head-Up project is distributed
+  under **AGPL-3.0**. The complete license text is in `LICENSE`.
+- If you deploy this project as a network service, AGPL-3.0 requires that the
+  corresponding source code be made available to users. This repository is
+  public for that purpose.
+
 ## YuNet face detector
 
 - Model: `face_detection_yunet_2023mar.onnx` from the OpenCV Model Zoo
@@ -12,18 +24,24 @@
   fully-convolutional network can accept 1080p input instead of being
   restricted to 640×640. The weights themselves are unchanged.
 
+## FSA-Net head pose
+
+- Architecture and original weights: FSA-Net (CVPR 2019)
+  - https://github.com/shamangary/FSA-Net
+  - License: Apache-2.0
+- ONNX 1×1 conversion used for this project; batch input metadata was made
+  dynamic so 80–100 faces can be estimated in one ONNX Runtime call.
+
 ## ONNX Runtime Web
 
 - Package: `onnxruntime-web` 1.31.1
   - https://github.com/microsoft/onnxruntime
   - License: MIT
-  - The WASM runtime is bundled under `public/models/ort/` for offline,
-    on-device inference.
 
 ## React / Vite / Workbox
 
-React is MIT-licensed. Vite is MIT-licensed. Workbox is MIT-licensed. Their
-licenses are included in the corresponding npm packages.
+React, Vite and Workbox are MIT-licensed. Their licenses are included in the
+corresponding npm packages.
 
 ## Demo imagery
 

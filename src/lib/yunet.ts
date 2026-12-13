@@ -30,7 +30,7 @@ const TOP_K = 5000;
 
 let runtimeConfigured = false;
 
-function configureRuntime(): void {
+export function configureOrtRuntime(): void {
   if (runtimeConfigured) return;
   ort.env.wasm.wasmPaths = `${import.meta.env.BASE_URL}models/ort/`;
   // Multithreading needs cross-origin isolation, which static hosts usually
@@ -44,7 +44,7 @@ function configureRuntime(): void {
 export async function createYuNetSession(
   modelBuffer: ArrayBuffer
 ): Promise<ort.InferenceSession> {
-  configureRuntime();
+  configureOrtRuntime();
   return ort.InferenceSession.create(new Uint8Array(modelBuffer), {
     executionProviders: ["wasm"],
     graphOptimizationLevel: "all"

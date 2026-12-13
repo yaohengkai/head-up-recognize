@@ -139,7 +139,7 @@ export function SummaryModal({
             <div>
               <span>画面覆盖</span>
               <strong>{formatPercent(summary.coverage)}</strong>
-              <small>有脸的检测帧占比</small>
+              <small>检测到人头的帧占比</small>
             </div>
             <div>
               <span>累计观察</span>
@@ -156,7 +156,7 @@ export function SummaryModal({
               <small>阈值 {summary.threshold.toFixed(0)}°</small>
             </div>
             <div>
-              <span>人脸观测</span>
+              <span>人头观测</span>
               <strong>{summary.faceObservations.toLocaleString()}</strong>
               <small>逐帧累计</small>
             </div>
@@ -214,7 +214,7 @@ export function SummaryModal({
           )}
 
           <p className="summary-caveat">
-            报告仅统计画面中可被检测到的人脸，不代表整个教室的绝对人数。请结合课堂实际情境理解结果。
+            报告统计画面中可检测到的人头；完全被遮挡的人头无法计入，不代表教室绝对人数。请结合课堂实际情境理解结果。
           </p>
         </div>
 

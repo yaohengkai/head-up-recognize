@@ -288,8 +288,8 @@ export function downloadText(
 export function samplesToCsv(summary: SessionSummary): string {
   const header = [
     "秒",
-    "检测人脸数",
-    "抬头人数",
+    "检测人头数",
+    "抬头人头数",
     "抬头率(%)",
     "平均俯仰角(度)",
     `判定阈值(度)`,
